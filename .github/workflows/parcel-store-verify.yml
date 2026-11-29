@@ -32,10 +32,12 @@ jobs:
           import json
           root=Path("dist")
           actual={str(x.relative_to(root)) for x in root.rglob("*") if x.is_file()}
-          assert actual=={"index.html","robots.txt","vendor/anime-4.5.0.min.js","vendor/anime-LICENSE.md","marketing.html","marketing/communities.json","marketing/campaign-new-year.txt"},actual
+          assert actual=={"index.html","robots.txt","vendor/anime-4.5.0.min.js","vendor/anime-LICENSE.md","marketing.html","miniapp.html","marketing/communities.json","marketing/campaign-new-year.txt"},actual
           groups=json.loads((root/"marketing/communities.json").read_text())["communities"]
           assert len(groups)==30 and all(not g["auto_publish"] and not g["free_confirmed"] for g in groups)
-          assert "marketing.html" in (root/"index.html").read_text()
+          assert "marketingView" in (root/"index.html").read_text()
+          assert "telegram-web-app.js" in (root/"miniapp.html").read_text()
+          assert (root/"marketing.html").read_text()==(root/"index.html").read_text()
           PY
       - name: Install pinned browser test dependency
         run: |
