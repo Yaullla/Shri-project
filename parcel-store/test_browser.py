@@ -60,6 +60,24 @@ class BrowserTests(unittest.TestCase):
                         page.evaluate("(t)=>setTab(t)",tab)
                         self.assertGreater(len(page.locator("#app").inner_text()),20)
                     self.assertEqual(errors,[])
+    def test_unified_marketing_navigation(self):
+        with server(partial(SimpleHTTPRequestHandler,directory=str(ROOT/"dist"))) as url:
+            for width in (390,768,1440):
+                for route in ("index.html","miniapp.html","marketing.html"):
+                    with self.subTest(width=width,route=route),self.context(width) as c:
+                        page=c.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+                        page.goto(url+"/"+route+"#marketing")
+                        expect(page.locator("#marketingGroups .marketing-row")).to_have_count(30)
+                        page.locator("#marketingKind").select_option("classifieds")
+                        expect(page.locator("#marketingGroups .marketing-row")).to_have_count(13)
+                        page.locator("#marketingSearch").fill("Хиккадува")
+                        self.assertGreater(page.locator("#marketingGroups .marketing-row").count(),0)
+                        self.no_overflow(page)
+                        page.locator(".side").get_by_role("button",name="Обзор",exact=True).click()
+                        expect(page.locator("#app")).not_to_contain_text("Новогодняя кампания")
+                        page.locator(".side").get_by_role("button",name="Маркетинг",exact=True).click()
+                        expect(page.locator("#marketingGroups .marketing-row")).to_have_count(30)
+                        self.assertEqual(errors,[])
     def test_pilot_signed_checkout_and_owner_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             db=Store(str(Path(tmp)/"test.db"),1000)
