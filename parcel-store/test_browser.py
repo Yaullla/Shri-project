@@ -86,6 +86,46 @@ class BrowserTests(unittest.TestCase):
                             page.locator(".workspace-directory").get_by_role("button",name="Маркетинг",exact=True).click()
                             expect(page.locator("#marketingGroups .marketing-row")).to_have_count(30)
                         self.assertEqual(errors,[])
+    def test_cloud_account_disabled_and_mock_auth(self):
+        with server(partial(SimpleHTTPRequestHandler,directory=str(ROOT/"dist"))) as url:
+            with self.context(390) as c:
+                p=c.new_page()
+                p.goto(url+"/#account")
+                expect(p.locator("#app")).to_contain_text("Облачная база пока не подключена")
+                self.no_overflow(p)
+            for role in ("customer","admin"):
+                with self.subTest(role=role),self.context(390) as c:
+                    calls=[]
+                    c.route("**/cloud-config.json",lambda r:r.fulfill(json={"enabled":True,"url":"https://synthetic.supabase.co","key":"sb_publishable_test"}))
+                    def mock(r):
+                        req=r.request
+                        calls.append((req.method,req.url))
+                        if "/auth/v1/token" in req.url:
+                            r.fulfill(json={"access_token":"synthetic-token"})
+                            return
+                        if req.headers.get("authorization")!="Bearer synthetic-token":
+                            r.fulfill(status=401,json={});return
+                        if "/rpc/sam_my_role" in req.url:r.fulfill(json=role)
+                        elif "/sam_orders?" in req.url:r.fulfill(json=[{"id":"test","status":"requested","quote_kopecks":None,"created_at":"2026-11-30"}])
+                        elif "/sam_communities?" in req.url:r.fulfill(json=[{"id":"test","name":"Test","review_status":"unverified","free_confirmed":False}])
+                        elif "/sam_publication_log?" in req.url:r.fulfill(json=[])
+                        elif "/auth/v1/logout" in req.url:r.fulfill(status=204)
+                        else:r.fulfill(status=403,json={})
+                    c.route("https://synthetic.supabase.co/**",mock)
+                    p=c.new_page();errors=[];p.on("pageerror",lambda e:errors.append(str(e)))
+                    p.goto(url+"/#account")
+                    p.locator('input[name="email"]').fill("test@example.invalid")
+                    p.locator('input[name="password"]').fill("synthetic-password")
+                    p.get_by_role("button",name="Войти",exact=True).click()
+                    expect(p.locator("#app")).to_contain_text("Рабочая CRM" if role=="admin" else "Мои заявки")
+                    if role=="admin":expect(p.locator("#app")).to_contain_text("Marketing Hub · разрешения")
+                    else:
+                        expect(p.locator("#app")).not_to_contain_text("Marketing Hub · разрешения")
+                        self.assertFalse(any("/sam_communities?" in u for _,u in calls))
+                    self.no_overflow(p)
+                    p.get_by_role("button",name="Выйти",exact=True).click()
+                    expect(p.locator("#app")).to_contain_text("Вход в личный кабинет")
+                    self.assertEqual(errors,[])
     def test_pilot_signed_checkout_and_owner_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             db=Store(str(Path(tmp)/"test.db"),1000)
