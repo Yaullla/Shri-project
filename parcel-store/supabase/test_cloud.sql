@@ -10,6 +10,7 @@ grant usage on schema auth to anon,authenticated,service_role;
 grant execute on function auth.uid() to anon,authenticated,service_role;
 \ir migrations/202611300001_cloud_pilot.sql
 \ir migrations/202611300002_marketing_queue.sql
+\ir migrations/202611300003_candidate_registry.sql
 insert into auth.users values('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002'),('00000000-0000-0000-0000-000000000003');
 insert into sam_private.staff values('00000000-0000-0000-0000-000000000001','admin');
 insert into public.sam_products(sku,name,category,visible) values('buck','Гречка','Крупы',true),('hidden','Hidden','Крупы',false);
