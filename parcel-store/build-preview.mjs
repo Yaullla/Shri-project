@@ -11,14 +11,16 @@ let html=await readFile(join(root,'index.html'),'utf8');
 if(!html.includes('<head>')||!html.includes('<body>'))throw Error('Unexpected prototype format');
 html=html.replace('<head>','<head><meta name="robots" content="noindex,nofollow">');
 html=html.replace('<body>','<body><div role="status" style="background:#edf2fa;color:#193251;padding:8px 14px;text-align:center;font:13px/1.4 system-ui">Техническая демонстрация. Только тестовые данные; реальные заказы и оплата недоступны.</div>');
+// One canonical entry point, including the Telegram SDK.
+html=html.replace('</head>','<script src="https://telegram.org/js/telegram-web-app.js"><\/script></head>').replace('</body>','<script>try{const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor("#f8f7f3");tg?.setBackgroundColor("#f8f7f3")}catch{}<\/script></body>');
 await writeFile(join(output,'index.html'),html,'utf8');
 for(const file of ['anime-4.5.0.min.js','anime-LICENSE.md']) await copyFile(join(root,'vendor',file),join(output,'vendor',file));
 await mkdir(join(output,'marketing'),{recursive:true});
-// All entry points share one responsive UI. The server-backed miniapp.html
-// source is intentionally NOT deployed into the static demo.
-await writeFile(join(output,'marketing.html'),html,'utf8');
-const telegramHtml=html.replace('</head>','<script src="https://telegram.org/js/telegram-web-app.js"><\/script></head>').replace('</body>','<script>try{const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor("#f8f7f3");tg?.setBackgroundColor("#f8f7f3")}catch{}<\/script></body>');
-await writeFile(join(output,'miniapp.html'),telegramHtml,'utf8');
+// Compatibility links preserve query and fragment, including Telegram launch data.
+for(const [file,defaultHash] of [['marketing.html','#marketing'],['miniapp.html','']]){
+ const redirect='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Самобранка</title><script>location.replace("/"+location.search+(location.hash||'+JSON.stringify(defaultHash)+'))<\/script><a href="/'+defaultHash+'">Открыть Самобранку</a></html>';
+ await writeFile(join(output,file),redirect,'utf8');
+}
 for(const file of ['communities.json','campaign-new-year.txt'])await copyFile(join(root,'marketing',file),join(output,'marketing',file));
 await writeFile(join(output,'robots.txt'),'User-agent: *\nDisallow: /\n');
 console.log('Static preview prepared in dist; no server files or database included.');
