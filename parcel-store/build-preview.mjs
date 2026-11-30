@@ -10,7 +10,7 @@ await mkdir(join(output,'vendor'),{recursive:true});
 let html=await readFile(join(root,'index.html'),'utf8');
 if(!html.includes('<head>')||!html.includes('<body>'))throw Error('Unexpected prototype format');
 html=html.replace('<head>','<head><meta name="robots" content="noindex,nofollow">');
-html=html.replace('<body>','<body><div role="status" style="background:#edf2fa;color:#193251;padding:8px 14px;text-align:center;font:13px/1.4 system-ui">Техническая демонстрация. Только тестовые данные; реальные заказы и оплата недоступны.</div>');
+html=html.replace('<body>','<body><div role="status" style="background:#edf2fa;color:#193251;padding:8px 14px;text-align:center;font:13px/1.4 system-ui">'+(process.env.SAM_CLOUD_UI_ENABLED==='1'?'Закрытый пилот. Личный кабинет и рабочая CRM подключены к базе. Витрина демонстрационная; реальные заказы, оплата и рассылки отключены.':'Техническая демонстрация. Только тестовые данные; реальные заказы и оплата недоступны.')+'</div>');
 // One canonical entry point, including the Telegram SDK.
 html=html.replace('</head>','<script src="https://telegram.org/js/telegram-web-app.js"><\/script></head>').replace('</body>','<script>try{const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor("#f8f7f3");tg?.setBackgroundColor("#f8f7f3")}catch{}<\/script></body>');
 await writeFile(join(output,'index.html'),html,'utf8');
