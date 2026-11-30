@@ -36,8 +36,8 @@ jobs:
           groups=json.loads((root/"marketing/communities.json").read_text())["communities"]
           assert len(groups)==30 and all(not g["auto_publish"] and not g["free_confirmed"] for g in groups)
           assert "marketingView" in (root/"index.html").read_text()
-          assert "telegram-web-app.js" in (root/"miniapp.html").read_text()
-          assert (root/"marketing.html").read_text()==(root/"index.html").read_text()
+          assert "telegram-web-app.js" in (root/"index.html").read_text()
+          assert all("location.replace" in (root/f).read_text() for f in ("marketing.html","miniapp.html"))
           PY
       - name: Install pinned browser test dependency
         run: |
