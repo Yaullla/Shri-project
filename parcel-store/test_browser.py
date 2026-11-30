@@ -111,6 +111,8 @@ class BrowserTests(unittest.TestCase):
                         elif "/rpc/sam_save_profile" in req.url:r.fulfill(json=None)
                         elif "/sam_communities?" in req.url:r.fulfill(json=[{"id":"test","name":"Test","review_status":"unverified","free_confirmed":False}])
                         elif "/sam_publication_log?" in req.url:r.fulfill(json=[])
+                        elif "/rpc/sam_recurring_status" in req.url:r.fulfill(json=[])
+                        elif "/rpc/sam_marketing_runtime" in req.url:r.fulfill(json={"enabled":False,"worker_state":"bot_secret_missing","ready":False})
                         elif "/auth/v1/logout" in req.url:r.fulfill(status=204)
                         else:r.fulfill(status=403,json={})
                     c.route("https://synthetic.supabase.co/**",mock)
