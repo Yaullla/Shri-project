@@ -73,10 +73,18 @@ class BrowserTests(unittest.TestCase):
                         page.locator("#marketingSearch").fill("Хиккадува")
                         self.assertGreater(page.locator("#marketingGroups .marketing-row").count(),0)
                         self.no_overflow(page)
-                        page.locator(".side").get_by_role("button",name="Обзор",exact=True).click()
+                        menu=page.locator("#workspaceSidebar" if width>=1100 else ".side")
+                        self.assertEqual(page.evaluate("location.pathname"),"/" if route!="index.html" else "/index.html")
+                        page.evaluate("window.__workspaceMarker=123")
+                        menu.get_by_role("button",name="Обзор",exact=True).click()
                         expect(page.locator("#app")).not_to_contain_text("Новогодняя кампания")
-                        page.locator(".side").get_by_role("button",name="Маркетинг",exact=True).click()
+                        menu.get_by_role("button",name="Маркетинг",exact=True).click()
                         expect(page.locator("#marketingGroups .marketing-row")).to_have_count(30)
+                        self.assertEqual(page.evaluate("window.__workspaceMarker"),123)
+                        if width==390:
+                            page.locator("#mob").get_by_role("button",name="Разделы").click()
+                            page.locator(".workspace-directory").get_by_role("button",name="Маркетинг",exact=True).click()
+                            expect(page.locator("#marketingGroups .marketing-row")).to_have_count(30)
                         self.assertEqual(errors,[])
     def test_pilot_signed_checkout_and_owner_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
