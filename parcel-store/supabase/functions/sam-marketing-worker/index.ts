@@ -19,8 +19,10 @@ Deno.serve(async(req)=>{
  if(!/^[a-f0-9]{64}$/.test(secret)||!service||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url))return response(403,"denied");
  try{
   if(await rpc("sam_worker_auth",{p_secret:secret})!==true)return response(403,"denied");
-  if(!/^\d+:[A-Za-z0-9_-]+$/.test(token))return response(503,"bot_secret_missing");
-  const me=await tg("getMe");if(!me.is_bot||me.username?.toLowerCase()!=="samobrankalankabot")return response(503,"bot_identity");
+  if(!/^\d+:[A-Za-z0-9_-]+$/.test(token)){await rpc("sam_worker_report",{p_state:"bot_secret_missing"});return response(503,"bot_secret_missing");}
+  let me;try{me=await tg("getMe")}catch{await rpc("sam_worker_report",{p_state:"telegram_unavailable"});return response(503,"telegram_unavailable")}
+  if(!me.is_bot||me.username?.toLowerCase()!=="samobrankalankabot"){await rpc("sam_worker_report",{p_state:"bot_identity"});return response(503,"bot_identity");}
+  await rpc("sam_worker_report",{p_state:"ready"});
   for(let i=0;i<3;i++){
    const job=await rpc("sam_marketing_claim");
    if(job===null)return response(200,"idle");
