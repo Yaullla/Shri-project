@@ -1,12 +1,12 @@
 // Operator-only menu setup. No message send, no webhook change, no secret output.
 async function main(){
  if(process.env.SAM_CONFIGURE_MENU!=="1"){console.log("SAM_MENU: DRY_RUN");return}
- const url="https://samobranka-preview.vercel.app/miniapp.html";
+ const url="https://samobranka-preview.vercel.app/";
  const token=process.env.TELEGRAM_BOT_TOKEN;
  if(!token)throw Error("Bot credential missing");
  const page=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(12000)});
  const html=await page.text();
- if(!page.ok||!html.includes("telegram-web-app.js")||!html.includes("marketingView"))throw Error("Public Mini App not accessible");
+ if(!page.ok||!html.includes("telegram-web-app.js")||!html.includes("marketingView")||!html.includes("workspaceNavigation"))throw Error("Public Mini App not accessible");
  const registry=await fetch(new URL("./marketing/communities.json",url),{redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!registry.ok||(await registry.json()).communities.length!==30)throw Error("Public registry unavailable");
  console.log("SAM_PUBLIC_MINIAPP: VERIFIED");
