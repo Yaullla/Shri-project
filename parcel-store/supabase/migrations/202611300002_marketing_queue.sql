@@ -17,6 +17,9 @@ alter table public.sam_publication_log add column expires_at timestamptz;
 alter table public.sam_publication_log add column created_by uuid references auth.users(id);
 alter table public.sam_publication_log add column request_id uuid unique;
 alter table sam_private.settings add column marketing_enabled boolean not null default false;
+-- Only the approval RPC can change permission status and expiry.
+revoke insert,update on public.sam_communities from authenticated;
+grant insert(id,name,url),update(name,url) on public.sam_communities to authenticated;
 -- Admin explicitly records external permission, not just bot membership.
 create function public.sam_marketing_approve(p_community text,p_chat bigint,p_evidence text,p_until timestamptz,p_interval integer default 72)
 returns void language plpgsql security definer set search_path='' as $$
@@ -24,7 +27,7 @@ begin
  if not sam_private.is_admin() then raise exception 'Forbidden'; end if;
  if p_chat is null or p_chat>=0 or p_evidence is null or btrim(p_evidence)='' or p_until is null or p_until<=now() or p_interval is null or p_interval<72 then raise exception 'Invalid permission'; end if;
  perform pg_advisory_xact_lock(hashtextextended('sam_marketing',0));
- if exists(select 1 from public.sam_publication_log where community_id=p_community and state='attempted') then raise exception 'Unresolved attempt';end if;
+ if exists(select 1 from public.sam_publication_log where community_id=p_community and state in ('attempted','needs_review')) then raise exception 'Unresolved attempt';end if;
  update public.sam_publication_log set state='cancelled' where community_id=p_community and state='queued';
  update public.sam_communities set review_status='approved',free_confirmed=true,approval_expires_at=p_until where id=p_community;
  if not found then raise exception 'Unknown community';end if;
