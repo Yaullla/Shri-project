@@ -22,5 +22,10 @@ for(const [file,defaultHash] of [['marketing.html','#marketing'],['miniapp.html'
  await writeFile(join(output,file),redirect,'utf8');
 }
 for(const file of ['communities.json','campaign-new-year.txt'])await copyFile(join(root,'marketing',file),join(output,'marketing',file));
+// Only the explicitly public key may enter the browser bundle; never a service key.
+const cloudUrl=process.env.SAM_SUPABASE_URL||'',publicKey=process.env.SAM_SUPABASE_PUBLISHABLE_KEY||'';
+const cloudEnabled=process.env.SAM_CLOUD_UI_ENABLED==='1';
+if(cloudEnabled&&(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cloudUrl)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publicKey)))throw Error('Invalid public cloud configuration');
+await writeFile(join(output,'cloud-config.json'),JSON.stringify(cloudEnabled?{enabled:true,url:cloudUrl,key:publicKey}:{enabled:false})+'\n');
 await writeFile(join(output,'robots.txt'),'User-agent: *\nDisallow: /\n');
 console.log('Static preview prepared in dist; no server files or database included.');
