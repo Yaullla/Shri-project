@@ -12,6 +12,7 @@ grant execute on function auth.uid() to anon,authenticated,service_role;
 \ir migrations/202611300002_marketing_queue.sql
 \ir migrations/202611300003_candidate_registry.sql
 \ir migrations/202611300004_private_rpc_profile.sql
+\ir migrations/202611300005_recurring_publications.sql
 insert into auth.users values('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002'),('00000000-0000-0000-0000-000000000003');
 insert into sam_private.staff values('00000000-0000-0000-0000-000000000001','admin');
 insert into public.sam_products(sku,name,category,visible) values('buck','Гречка','Крупы',true),('hidden','Hidden','Крупы',false);
@@ -80,3 +81,28 @@ do $$begin
 end$$;
 reset role;
 \echo RLS and queue tests passed
+
+-- Recurring campaign tests use synthetic permissions and never call Telegram.
+insert into public.sam_communities(id,name,url) values('rec_test','Synthetic recurring','https://t.me/rec_test');
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$begin
+ begin perform public.sam_configure_recurring('rec_test','test','10:00',now()+interval '5 days',true);raise exception 'customer recurring allowed';exception when raise_exception then if sqlerrm<>'Forbidden' then raise;end if;end;
+end$$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select public.sam_marketing_approve('rec_test',-100124,'synthetic recurring consent',now()+interval '10 days',72);
+select public.sam_configure_recurring('rec_test','test','10:00',now()+interval '5 days',true);
+reset role;
+update sam_private.recurring_posts set next_at=now() where community_id='rec_test';
+do $$begin
+ if sam_private.enqueue_recurring()<>1 then raise exception 'recurrence not queued';end if;
+ if sam_private.enqueue_recurring()<>0 then raise exception 'duplicate recurrence';end if;
+end$$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select public.sam_stop_recurring('rec_test');
+do $$begin
+ if exists(select 1 from public.sam_publication_log where community_id='rec_test' and state='queued') then raise exception 'stop failed';end if;
+end$$;
+reset role;
+\echo Recurring campaign tests passed
