@@ -11,6 +11,7 @@ grant execute on function auth.uid() to anon,authenticated,service_role;
 \ir migrations/202611300001_cloud_pilot.sql
 \ir migrations/202611300002_marketing_queue.sql
 \ir migrations/202611300003_candidate_registry.sql
+\ir migrations/202611300004_private_rpc_profile.sql
 insert into auth.users values('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002'),('00000000-0000-0000-0000-000000000003');
 insert into sam_private.staff values('00000000-0000-0000-0000-000000000001','admin');
 insert into public.sam_products(sku,name,category,visible) values('buck','Гречка','Крупы',true),('hidden','Hidden','Крупы',false);
@@ -34,6 +35,8 @@ reset role;
 update sam_private.settings set accept_requests=true;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+select public.sam_save_profile('Synthetic buyer','Hikkaduwa','test only');
+select public.sam_save_profile('Updated buyer','Hikkaduwa','test only');
 select public.sam_submit_request('00000000-0000-0000-0000-000000000004','{"buck":1}','');
 select public.sam_submit_request('00000000-0000-0000-0000-000000000004','{"buck":1}','');
 do $$begin
@@ -42,7 +45,7 @@ do $$begin
 end$$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 do $$begin
- if exists(select 1 from public.sam_orders) or exists(select 1 from public.sam_order_items) then raise exception 'cross-customer leak';end if;
+ if exists(select 1 from public.sam_profiles) or exists(select 1 from public.sam_orders) or exists(select 1 from public.sam_order_items) then raise exception 'cross-customer leak';end if;
  if exists(select 1 from public.sam_communities) then raise exception 'marketing leak';end if;
 end$$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
