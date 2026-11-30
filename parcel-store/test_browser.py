@@ -101,12 +101,14 @@ class BrowserTests(unittest.TestCase):
                         req=r.request
                         calls.append((req.method,req.url))
                         if "/auth/v1/token" in req.url:
-                            r.fulfill(json={"access_token":"synthetic-token"})
+                            r.fulfill(json={"access_token":"synthetic-token","user":{"id":"00000000-0000-0000-0000-000000000002"}})
                             return
                         if req.headers.get("authorization")!="Bearer synthetic-token":
                             r.fulfill(status=401,json={});return
                         if "/rpc/sam_my_role" in req.url:r.fulfill(json=role)
                         elif "/sam_orders?" in req.url:r.fulfill(json=[{"id":"test","status":"requested","quote_kopecks":None,"created_at":"2026-11-30"}])
+                        elif "/sam_profiles?" in req.url:r.fulfill(json=[{"display_name":"Synthetic buyer","city":"Hikkaduwa","contact":""}])
+                        elif "/rpc/sam_save_profile" in req.url:r.fulfill(json=None)
                         elif "/sam_communities?" in req.url:r.fulfill(json=[{"id":"test","name":"Test","review_status":"unverified","free_confirmed":False}])
                         elif "/sam_publication_log?" in req.url:r.fulfill(json=[])
                         elif "/auth/v1/logout" in req.url:r.fulfill(status=204)
@@ -122,6 +124,9 @@ class BrowserTests(unittest.TestCase):
                     else:
                         expect(p.locator("#app")).not_to_contain_text("Marketing Hub · разрешения")
                         self.assertFalse(any("/sam_communities?" in u for _,u in calls))
+                    p.locator('input[name="display_name"]').fill("Test buyer")
+                    p.get_by_role("button",name="Сохранить профиль",exact=True).click()
+                    expect(p.locator("#app")).to_contain_text("Профиль сохранён в общей базе.")
                     self.no_overflow(p)
                     p.get_by_role("button",name="Выйти",exact=True).click()
                     expect(p.locator("#app")).to_contain_text("Вход в личный кабинет")
